@@ -8,6 +8,10 @@ export const fmt2 = (n: number) =>
 
 export const fmtPct = (n: number) => (n >= 0 ? '+' : '') + n.toFixed(2) + '%';
 
+/* Peso dentro de un total (sin signo +): 12,3 % */
+export const fmtPeso = (n: number) =>
+  new Intl.NumberFormat('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(n ?? 0) + ' %';
+
 export const todayStr = () => {
   const d = new Date();
   return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;

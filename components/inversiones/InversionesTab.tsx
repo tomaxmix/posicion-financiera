@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Fund } from '@/lib/types';
 import FundChart from './FundChart';
-import { fmt2, fmtPct, COLORS_INV, sourceLabel, BROKER_LABELS } from '@/lib/utils';
+import { fmt2, fmtPct, fmtPeso, COLORS_INV, sourceLabel, BROKER_LABELS } from '@/lib/utils';
 import { InvDonut, BarChart } from '@/components/shared/Charts';
 import AllocBars from './AllocBars';
 import Tag from '@/components/shared/Tag';
@@ -87,6 +87,7 @@ export default function InversionesTab({ funds, onDeleteFund }: Props) {
                     <span style={{ width: 8, height: 8, borderRadius: 2, background: COLORS_INV[i % COLORS_INV.length], flexShrink: 0, marginRight: 8 }} />
                     <span style={{ flex: 1, color: '#64748b', fontSize: 11 }}>{f.short}</span>
                     <span style={{ fontWeight: 600, color: '#e2e8f0', fontSize: 11 }}>{fmt2(f.m)} €</span>
+                    <span style={{ color: '#64748b', fontSize: 11, width: 52, textAlign: 'right', flexShrink: 0 }}>{fmtPeso(invTotal ? (f.m || 0) / invTotal * 100 : 0)}</span>
                   </div>
                 ))}
               </div>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useEffect, RefObject } from 'react';
-import { COLORS_INV } from '@/lib/utils';
+import { COLORS_INV, fmtPeso } from '@/lib/utils';
 import { Fund } from '@/lib/types';
 import { HistoryEntry } from '@/lib/types';
 
@@ -106,7 +106,10 @@ export function InvDonut({ funds }: { funds: Fund[] }) {
     },
     options: {
       responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c: any) => ' ' + c.label + ': ' + fmt2(c.raw) + ' €' } } },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c: any) => {
+        const total = c.dataset.data.reduce((s: number, v: number) => s + (v || 0), 0);
+        return ' ' + c.label + ': ' + fmt2(c.raw) + ' € · ' + fmtPeso(total ? c.raw / total * 100 : 0);
+      } } } },
     },
   }), [funds]);
   return <canvas ref={ref} />;
