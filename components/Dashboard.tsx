@@ -4,8 +4,9 @@ import { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useUserData } from '@/hooks/useUserData';
 import { todayStr, fmtPct } from '@/lib/utils';
-import { Fund, Operation, RecurringContribution, PriceQuote } from '@/lib/types';
+import { Fund, Operation, RecurringContribution, PriceQuote, AnnualReturns } from '@/lib/types';
 import { applyQuote, MAX_JUMP, Priced } from '@/lib/pricing';
+import { applyAnnual } from '@/lib/returns';
 import PatrimonioTab    from './patrimonio/PatrimonioTab';
 import InversionesTab   from './inversiones/InversionesTab';
 import EvolucionTab     from './evolucion/EvolucionTab';
@@ -74,8 +75,16 @@ export default function Dashboard() {
       const allFunds = [...funds, ...children.flatMap(c => c.funds)];
       const unique   = [...new Map(allFunds.map(f => [f.isin, { isin: f.isin, short: f.short, type: f.type }])).values()];
 
+      // A la vez: precio de hoy (todos) y % de cada año (solo la cartera principal).
+      // Si lo segundo falla, los precios se actualizan igual.
+      const annualReq = fetch('/api/market/annual', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ funds: funds.map(f => ({ isin: f.isin, type: f.type })) }),
+      }).then(r => r.json() as Promise<{ results: AnnualReturns[] }>).catch(() => ({ results: [] as AnnualReturns[] }));
+
       const res = await fetch('/api/market', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ funds: unique }) });
       const { results } = await res.json() as { results: PriceQuote[] };
+      const annual = new Map((await annualReq).results.map(a => [a.isin, a]));
       const quotes = new Map(results.map(q => [q.isin, q]));
 
       // Saltos de más de ±15 % desde la referencia: pueden ser reales o un dato erróneo
@@ -98,7 +107,7 @@ export default function Dashboard() {
         if (outcome === 'jump')       tally.skipped++;
         return fund;
       }
-      await setFunds(funds.map(run));
+      await setFunds(funds.map(f => applyAnnual(run(f), annual.get(f.isin))));
       await setChildren(children.map(c => ({ ...c, funds: c.funds.map(run) })));
       await setData({ ...data, lastUpd: todayStr() });
 
@@ -237,6 +246,7 @@ export default function Dashboard() {
           <InversionesTab
             funds={funds}
             onDeleteFund={id => setFunds(funds.filter(f => f.id !== id))}
+            onSaveFunds={setFunds}
           />
         )}
         {tab === 'evolucion'   && (

@@ -53,6 +53,7 @@ Because the document is live family data with real balances, changing a field na
 | `lib/styles.ts` | Shared inline-style constants (`S.card`, `S.inp`, `S.btn`, `subTabBtn`, `thStyle`…) — use these instead of duplicating styles |
 | `lib/utils.ts` | `fmt` / `fmt2` / `fmtPct` (es-ES), `todayStr()` (DD/MM/YYYY), `todayISO()` (YYYY-MM-DD), `COLORS_INV`, `TYPE_LABELS`, `TYPE_COLORS`, `SOURCE_LABELS` |
 | `lib/tickers.ts` | The one ISIN → Yahoo ticker map (`YAHOO_TICKERS`), shared by both market routes, plus `findYahooTicker()` and `hasPublicPrice()` |
+| `lib/returns.ts` | Per-calendar-year returns: `portfolioYear` (value-weighted by today's `m`, approximate), `ytdEuros`, `applyAnnual` — see "Annual returns" |
 | `lib/pricing.ts` | Reference-price valuation (`applyQuote`, `markManual`, `MAX_JUMP`) — see "Price updates" |
 | `lib/captura.ts` / `lib/captura-check.ts` | Screenshot importer: browser side (image prep, `applyCapture`) / server side (`checkCaptureRows`) — see "Screenshot importer" |
 | `hooks/useUserData.ts` | Loads from Firestore on auth, exposes typed async setters, `loaded` flag |
@@ -86,6 +87,7 @@ Each tab lives in `components/<name>/<Name>Tab.tsx`:
 | Route | Description |
 |-------|-------------|
 | `market/route.ts` | POST. Current **price per unit** for each ISIN, Yahoo Finance only, as a `PriceQuote` (`lib/types.ts`): `price`, real `date` of that price, `key` (`'yahoo:TICKER'`), `stale` (> 10 days old) and a `note` when there is no price. Pension plans (`type: 'PP'`, `N5459`) return "sin precio público". Morningstar was dropped: its screener API now answers with an HTML error page. |
+| `market/annual/route.ts` | POST. % return of each calendar year per ISIN from Yahoo daily closes (10y, adjusted close when present): last close of year ÷ last close of previous year. The current year is year-to-date. First year with data is dropped (incomplete). |
 | `market/history/route.ts` | GET `?isin=&type=&period=` (`1d`/`1m`/`3m`/`6m`/`1y`/`5y`). Price series for `FundChart`. Order: `YAHOO_TICKERS` → Yahoo search by ISIN → Morningstar timeseries (dead in practice; exact-ISIN match only). |
 | `morningstar/route.ts` | POST. Claude Haiku (`claude-haiku-4-5-20251001`) returns structured fund metadata as JSON from model knowledge — not a real Morningstar query, which Cloudflare blocks. Enriched with Yahoo 1Y prices. `MorningstarTab` links out via a Google `site:morningstar.es` search, because constructed Morningstar URLs 404. |
 | `news/route.ts` | GET. **No Claude, no API key** — fetches 11 financial RSS feeds (Bloomberg, Reuters, FT, Expansión, Cinco Días, Rankia…), scores each item against a `KEYWORDS` list built from Tomás's holdings, dedupes by title prefix and returns the top 20. |
@@ -104,6 +106,10 @@ Valuation uses a **reference price** (`lib/pricing.ts`). Each fund/child fund st
 - **Firestore rejects `undefined` field values** — that is why `markManual` deletes keys instead of setting them to `undefined`, and why `applyQuote` only sets `lastPriceDate` when the quote has a date.
 
 If a fund stops moving, check its ticker in `lib/tickers.ts` first: verify it on Yahoo (fresh `regularMarketTime`, EUR currency). The Inversiones tab paints price dates older than 10 days in amber.
+
+### Annual returns (Inversiones → "Por año")
+
+`⟳ Precios` also calls `/api/market/annual` (main portfolio only, not the children) and stores `Fund.annual` (`{ '2025': 8.4, '2026': 3.1 }`, the current year = YTD), `annualSource` and `annualAsOf`. Funds with no public history (pension plans, Allianz Oriental Income — `DJER.F` only has today's price) get `annualSource: 'manual'`: their cells in the "Por año" table are clickable and prompt for the %. `applyAnnual` leaves a fund untouched when Yahoo returns nothing, so manual values survive. The portfolio % per year is weighted by each fund's *current* value, so it ignores mid-year buys/sells and is labelled as approximate.
 
 ### Screenshot importer (`📷 Captura` button)
 

@@ -137,3 +137,30 @@ export function BarChart({ funds }: { funds: Fund[] }) {
   }, [funds]);
   return <canvas ref={ref} />;
 }
+
+/* Barras de % (verde si sube, rojo si baja). Horizontal para comparar fondos,
+   vertical para ver la cartera año a año. Si el % no está, no hay barra. */
+export function PctBars({ items, horizontal = false }: { items: { label: string; value: number | null }[]; horizontal?: boolean }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useChart(ref, () => {
+    const pctAxis = { ticks: { callback: (v: number) => v + '%', font: { size: 10 }, color: '#64748b' }, grid: { color: 'rgba(100,116,139,0.08)' } };
+    const lblAxis = { ticks: { font: { size: 10 }, color: '#94a3b8' }, grid: { display: false } };
+    return {
+      type: 'bar',
+      data: {
+        labels: items.map(i => i.label),
+        datasets: [{
+          data: items.map(i => i.value == null ? null : parseFloat(i.value.toFixed(2))),
+          backgroundColor: items.map(i => (i.value ?? 0) >= 0 ? '#10b981' : '#ef4444'),
+          borderRadius: 3, borderWidth: 0, maxBarThickness: 48,
+        }],
+      },
+      options: {
+        indexAxis: horizontal ? 'y' : 'x', responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c: { raw: number }) => ' ' + fmtPct(c.raw) } } },
+        scales: horizontal ? { x: pctAxis, y: lblAxis } : { x: lblAxis, y: pctAxis },
+      },
+    };
+  }, [JSON.stringify(items), horizontal]);
+  return <canvas ref={ref} />;
+}

@@ -13,6 +13,17 @@ export interface Fund {
   priceKey?: string;      // de dónde sale refPrice ('yahoo:TICKER'); si cambia, la referencia ya no vale
   broker?: Broker;        // dónde está el fondo; las capturas de un banco solo revisan sus fondos
   brokerName?: string;    // cómo lo llama el banco en sus pantallas (lo aprende el importador de capturas)
+  annual?: Record<string, number>; // % de cada año natural ('2025' → 8.4); el año en curso es el % en lo que va de año
+  annualSource?: 'yahoo' | 'manual'; // 'manual' = fondos sin histórico público (planes, Allianz): se escriben a mano
+  annualAsOf?: string;    // fecha del último precio usado para el año en curso (YYYY-MM-DD)
+}
+
+/* Respuesta de /api/market/annual para un ISIN */
+export interface AnnualReturns {
+  isin: string;
+  years: Record<string, number>; // vacío si no hay histórico
+  asOf?: string;
+  note?: string;
 }
 
 export interface Cuentas {
